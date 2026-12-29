@@ -83,15 +83,15 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleSource(s: Source) {
-        setDisabled(if (s.url in disabled) disabled - s.url else disabled + s.url)
+        updateDisabled(if (s.url in disabled) disabled - s.url else disabled + s.url)
     }
 
     fun selectAll(on: Boolean) {
         val urls = availableSources().map { it.url }.toSet()
-        setDisabled(if (on) disabled - urls else disabled + urls)
+        updateDisabled(if (on) disabled - urls else disabled + urls)
     }
 
-    private fun setDisabled(value: Set<String>) {
+    private fun updateDisabled(value: Set<String>) {
         disabled = value
         store.disabled = value
         applySelection()
