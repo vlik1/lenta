@@ -13,7 +13,20 @@ val defaultSources = listOf(
     Source("https://feeds.bbci.co.uk/ukrainian/rss.xml", "BBC Україна", "Мир", "uk"),
     Source("https://www.pravda.com.ua/rus/rss/", "Укр. правда (рус)", "Главное", "ru"),
     Source("https://feeds.bbci.co.uk/russian/rss.xml", "BBC Русская служба", "Мир", "ru"),
-    Source("https://itc.ua/feed/", "ITC.ua", "Технологии", "ru")
+    Source("https://itc.ua/feed/", "ITC.ua", "Технологии", "ru"),
+    Source("https://rss.unian.net/site/news_ukr.rss", "УНІАН", "Главное", "uk"),
+    Source("https://unn.ua/rss/news_uk.xml", "УНН", "Главное", "uk"),
+    Source("https://zn.ua/rss/full.rss", "ZN.UA", "Главное", "uk"),
+    Source("https://fakty.ua/rss_feed/all", "Факты", "Главное", "uk"),
+    Source("https://focus.ua/modules/rss.php", "Фокус", "Главное", "uk"),
+    Source("https://www.radiosvoboda.org/api/zrqitl-vomx-tpeoumq", "Радіо Свобода", "Главное", "uk"),
+    Source("https://www.radiosvoboda.org/api/zoqiql-vomx-tpepumi", "Радіо Свобода: світ", "Мир", "uk"),
+    Source("https://www.radiosvoboda.org/api/zvpk_l-vomx-tpeujjv", "Радіо Свобода: економіка", "Бизнес", "uk"),
+    Source("https://rss.dw.com/xml/rss-ukr-all", "DW українською", "Мир", "uk"),
+    Source("https://ain.ua/feed/", "AIN.UA", "Технологии", "uk"),
+    Source("https://rss.unian.net/site/news_rus.rss", "УНИАН", "Главное", "ru"),
+    Source("https://rss.dw.com/xml/rss-ru-all", "DW на русском", "Мир", "ru"),
+    Source("https://meduza.io/rss/all", "Meduza", "Мир", "ru")
 )
 
 val categories = listOf("Главное", "Мир", "Бизнес", "Технологии", "Другое")
@@ -57,6 +70,10 @@ class Store(private val context: Context) {
     })
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    var disabled: Set<String>
+        get() = prefs.getStringSet("disabled", emptySet())!!.toSet()
+        set(value) = prefs.edit().putStringSet("disabled", value).apply()
+
     var languages: Set<String>
         get() = prefs.getStringSet("languages", setOf("uk", "ru"))!!.toSet()
         set(value) = prefs.edit().putStringSet("languages", value).apply()

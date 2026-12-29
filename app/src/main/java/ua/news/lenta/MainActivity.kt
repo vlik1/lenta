@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,6 +145,12 @@ fun Articles(list: List<Article>, empty: String, open: (String) -> Unit) {
 @Composable
 fun Reader(a: Article, isSaved: Boolean, back: () -> Unit, toggle: () -> Unit) {
     val context = LocalContext.current
+    var full by remember(a.link) { mutableStateOf<String?>(null) }
+    var loading by remember(a.link) { mutableStateOf(true) }
+    LaunchedEffect(a.link) {
+        full = withContext(Dispatchers.IO) { FullText.load(context.filesDir, a.link) }
+        loading = false
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(back) { Text("← Назад") }
@@ -155,7 +163,13 @@ fun Reader(a: Article, isSaved: Boolean, back: () -> Unit, toggle: () -> Unit) {
                 AsyncImage(it, null, contentScale = ContentScale.FillWidth,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)))
             }
-            SelectionContainer { Text(a.summary, style = MaterialTheme.typography.bodyLarge) }
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            // Если страницу разобрать не удалось, остаётся анонс из RSS
+            val body = full?.takeIf { it.length > a.summary.length } ?: a.summary
+            SelectionContainer { Text(body, style = MaterialTheme.typography.bodyLarge) }
+            if (!loading && full == null) {
+                Text("Полный текст загрузить не удалось", color = MaterialTheme.colorScheme.error)
+            }
             Button({
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.link))) }
             }) { Text("Открыть на сайте") }
@@ -173,6 +187,24 @@ fun Sources(vm: NewsViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip("uk" in vm.languages, { vm.toggleLanguage("uk") }, { Text("Українська") })
             FilterChip("ru" in vm.languages, { vm.toggleLanguage("ru") }, { Text("Русский") })
+        }
+        Text("Источники", style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ vm.selectAll(true) }) { Text("Выбрать все") }
+            TextButton({ vm.selectAll(false) }) { Text("Снять все") }
+        }
+        val available = vm.availableSources()
+        categories.forEach { group ->
+            val inGroup = available.filter { it.category == group }
+            if (inGroup.isNotEmpty()) {
+                Text(group, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                inGroup.forEach { s ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.name, Modifier.weight(1f))
+                        Switch(s.url !in vm.disabled, { vm.toggleSource(s) })
+                    }
+                }
+            }
         }
         Text("Свои RSS-ленты", style = MaterialTheme.typography.titleLarge)
         vm.custom.forEach { s ->

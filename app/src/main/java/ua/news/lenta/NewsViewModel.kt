@@ -24,13 +24,17 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     var saved by mutableStateOf(store.articles("saved.json")); private set
     var custom by mutableStateOf(store.sources()); private set
     var languages by mutableStateOf(store.languages); private set
+    var disabled by mutableStateOf(store.disabled); private set
     var loading by mutableStateOf(false); private set
     var message by mutableStateOf<String?>(null); private set
     private var job: Job? = null
 
     init { refresh() }
 
-    private fun activeSources() = defaultSources.filter { it.lang in languages } + custom
+    /** Источники выбранных языков и свои — то, что можно включать и выключать. */
+    fun availableSources() = defaultSources.filter { it.lang in languages } + custom
+
+    private fun activeSources() = availableSources().filter { it.url !in disabled }
 
     fun refresh() {
         job?.cancel()
@@ -75,6 +79,25 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleLanguage(lang: String) {
         languages = if (lang in languages) languages - lang else languages + lang
         store.languages = languages
+        applySelection()
+    }
+
+    fun toggleSource(s: Source) {
+        setDisabled(if (s.url in disabled) disabled - s.url else disabled + s.url)
+    }
+
+    fun selectAll(on: Boolean) {
+        val urls = availableSources().map { it.url }.toSet()
+        setDisabled(if (on) disabled - urls else disabled + urls)
+    }
+
+    private fun setDisabled(value: Set<String>) {
+        disabled = value
+        store.disabled = value
+        applySelection()
+    }
+
+    private fun applySelection() {
         val names = activeSources().map { it.name }.toSet()
         feed = feed.filter { it.source in names }
         refresh()
@@ -96,6 +119,8 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     fun removeSource(s: Source) {
         custom = custom - s
         store.saveSources(custom)
+        disabled = disabled - s.url
+        store.disabled = disabled
         feed = feed.filter { it.source != s.name }
         refresh()
     }
