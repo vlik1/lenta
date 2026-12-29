@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Лента</string>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
